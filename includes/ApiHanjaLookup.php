@@ -14,7 +14,7 @@ use Wikimedia\ParamValidator\TypeDef\StringDef;
 class ApiHanjaLookup extends ApiBase {
 
 	public function execute() {
-		if ( !$this->callerIsThisWiki() ) {
+		if ( !$this->callerIsAllowed() ) {
 			$this->dieWithError( 'apierror-hanjatooltip-foreign', 'foreignorigin' );
 		}
 
@@ -88,6 +88,73 @@ class ApiHanjaLookup extends ApiBase {
 
 	public function isReadMode() {
 		return true;
+	}
+
+	/**
+	 * True when the caller is a page on this wiki or an origin on the allowlist.
+	 *
+	 * A caller from an allowed cross-site origin gets the CORS header that
+	 * lets its browser read the response.
+	 */
+	private function callerIsAllowed(): bool {
+		if ( $this->callerIsThisWiki() ) {
+			return true;
+		}
+
+		$origin = $this->callerOrigin();
+		if ( $origin === null || !$this->isAllowedOrigin( $origin ) ) {
+			return false;
+		}
+
+		// Core already sends Access-Control-Allow-Origin when the request
+		// carries the origin or crossorigin parameter. A second header would
+		// make browsers reject the response.
+		$response = $this->getRequest()->response();
+		if ( $response->getHeader( 'Access-Control-Allow-Origin' ) === null ) {
+			$response->header( "Access-Control-Allow-Origin: $origin" );
+		}
+		// The allowlist decision depends on the Origin header, so caches
+		// must keep one response per origin.
+		$response->header( 'Vary: Origin', false );
+
+		return true;
+	}
+
+	/**
+	 * The origin of a caller that is not on this wiki, read from the Origin
+	 * or Referer header.
+	 */
+	private function callerOrigin(): ?string {
+		$origin = $this->getRequest()->getHeader( 'Origin' );
+		if ( is_string( $origin ) && $origin !== '' && strcasecmp( $origin, 'null' ) !== 0 ) {
+			return $this->originOf( $origin );
+		}
+
+		$referer = $this->getRequest()->getHeader( 'Referer' );
+		if ( is_string( $referer ) && $referer !== '' ) {
+			return $this->originOf( $referer );
+		}
+
+		return null;
+	}
+
+	/**
+	 * True when the origin is listed in HanjaTooltipApiAllowedOrigins.
+	 *
+	 * Entries are normalized the same way as caller origins, so a path,
+	 * letter case, or a default port in an entry does not block a match.
+	 */
+	private function isAllowedOrigin( string $origin ): bool {
+		$allowed = $this->getConfig()->get( 'HanjaTooltipApiAllowedOrigins' );
+		if ( !is_array( $allowed ) ) {
+			return false;
+		}
+		foreach ( $allowed as $entry ) {
+			if ( is_string( $entry ) && $this->originOf( $entry ) === $origin ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

@@ -2,7 +2,7 @@
 
 MediaWiki extension that wraps Han ideographs on parsed pages and shows a dictionary entry when a reader clicks or taps a character.
 
-The lookup reads the `hanja` table in an external MySQL database. The page posts the lookup to `api.php` (`action=hanja`, `char=韓`) so those parameters stay out of the query string. That module accepts the call only from the wiki where the extension is installed.
+The lookup reads the `hanja` table in an external MySQL database. The page posts the lookup to `api.php` (`action=hanja`, `char=韓`) so those parameters stay out of the query string. That module accepts the call only from the wiki where the extension is installed, or from an origin listed in `$wgHanjaTooltipApiAllowedOrigins`.
 
 페이지 내 한자를 사용자가 클릭하거나 탭하면 사전 항목을 보여주는 미디어위키(MediaWiki) 확장 기능입니다.
 
@@ -36,6 +36,18 @@ php maintenance/run.php purgeParserCache --age 0
 ```
 
 `MediaWiki:Common.js` and `MediaWiki:Common.css` are not part of this extension.
+
+## Cross-site access
+
+By default, only pages on the wiki itself may call the API. To let another site call it, list that site's origin in `LocalSettings.php`:
+
+```php
+$wgHanjaTooltipApiAllowedOrigins = [ 'https://example.org' ];
+```
+
+An entry is a full origin: scheme, host, and port when it is not the default. A path or letter case in the entry does not matter. The module answers an allowed cross-site call with `Access-Control-Allow-Origin`, so the calling page can read the response. Calls from any other site are rejected as before.
+
+From the allowed site, call `api.php` with a plain `fetch` or form post. The `origin` and `crossorigin` parameters that the core API uses for cross-wiki CORS are not needed.
 
 ## Load the dictionary
 

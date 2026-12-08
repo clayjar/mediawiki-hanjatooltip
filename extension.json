@@ -1,6 +1,6 @@
 {
 	"name": "HanjaTooltip",
-	"version": "1.1.1",
+	"version": "1.2.0",
 	"license-name": "GPL-2.0-or-later",
 	"type": "other",
 	"descriptionmsg": "hanjatooltip-desc",
@@ -52,6 +52,11 @@
 			"value": "",
 			"public": false,
 			"description": "Password for HanjaTooltipDBuser."
+		},
+		"HanjaTooltipApiAllowedOrigins": {
+			"value": [],
+			"public": true,
+			"description": "Origins that may call the hanja API from another site. Each entry is a full origin, such as https://example.org. The wiki that hosts the extension is always allowed."
 		}
 	},
 	"ResourceFileModulePaths": {

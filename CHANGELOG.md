@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.0] - 2026-12-08
+
+### Added
+
+- `HanjaTooltipApiAllowedOrigins` lists origins that may call `action=hanja` from another site. The module answers an allowed cross-site call with `Access-Control-Allow-Origin`, so a browser on that site can read the response. Calls from other sites stay rejected.
+
 ## [1.1.1] - 2026-11-27
 
 ### Fixed
